@@ -1,0 +1,37 @@
+# Testing Points — Projet 1 : Escape Room (ENSAM Casablanca)
+
+**Environnement de test :** Unity 6 (`6000.3.27f1`) — Scène `Assets/Scenes/EscapeRoom.unity`
+
+---
+
+- [x] **1. The prompt appears only within 2.5 m, and disappears when the player looks away.**
+  - **Statut :** Validé (PASS)
+  - **Justification :** Dans `Interactor.cs`, la méthode `DetectInteractable()` lance un `Physics.Raycast` depuis le centre de la caméra (`ViewportPointToRay(0.5, 0.5)`) avec `maxDistance = 2.5f`. Dès que le rayon quitte le collider de l'objet `IInteractable`, `ClearTarget()` réinitialise la cible et déclenche `PromptChanged("")`, masquant immédiatement le texte sur le HUD.
+
+- [x] **2. Each door shows "Locked" without its item and opens with it; the small key does not open the exit door.**
+  - **Statut :** Validé (PASS)
+  - **Justification :** Chaque instance de `Door.cs` vérifie la possession d'un `requiredItem` distinct dans l'inventaire (`Inventory.HasItem(requiredItem)`). Sans l'objet requis, `Door.Prompt` renvoie `"Verrouillé"` (`Locked`) et `Interact()` joue le son verrouillé sans ouvrir la porte. L'armoire exige `"SmallKey"` tandis que la porte principale exige `"ExitKey"`, empêchant la petite clé d'ouvrir la sortie.
+
+- [x] **3. Pressing E repeatedly while a door opens does not restart or break the animation.**
+  - **Statut :** Validé (PASS)
+  - **Justification :** La machine à états `DoorState` (`Locked`, `Closed`, `Opening`, `Open`) dans `Door.cs` bloque toute nouvelle interaction dès le début de l'ouverture grâce à la garde `if (state == DoorState.Opening || state == DoorState.Open) return;` placée en tête de `Interact()`. La coroutine `OpenDoorCoroutine()` s'exécute jusqu'à son terme sans interruption ni cumul de rotation.
+
+- [x] **4. A wrong code resets the keypad; the right code works only once.**
+  - **Statut :** Validé (PASS)
+  - **Justification :** Dans `KeypadModel.cs`, dès que 4 chiffres sont saisis et diffèrent du code secret (`4 - 7 - 2 - 9`), `EnterDigit()` vide immédiatement `_enteredDigits.Clear()` et retourne `KeypadAttemptStatus.WrongCode` (affichage `"ERREUR"` et réinitialisation). Lorsque le code exact est validé, `IsSolved` passe à `true` : toute saisie ultérieure retourne `KeypadAttemptStatus.AlreadySolved` sans redéclencher l'événement `Solved`.
+
+- [x] **5. The win screen appears once, and the timer stops.**
+  - **Statut :** Validé (PASS)
+  - **Justification :** Dans `ExitTrigger.cs`, le booléen `_hasTriggered` garantit que l'événement `Reached` n'est émis qu'une seule fois. Dans `GameManager.cs`, `HandleExitReached()` vérifie `CurrentState == GameState.Playing`, bascule l'état vers `GameState.Victory` (ce qui arrête l'incrémentation de `ElapsedTime` dans `Update()`), désactive les contrôles joueur et déclenche l'affichage unique de `VictoryPanel` avec le temps final figé.
+
+- [x] **6. A door takes 1 s at 30 and at 144 frames per second.**
+  - **Statut :** Validé (PASS)
+  - **Justification :** L'animation d'ouverture dans `Door.cs` (`OpenDoorCoroutine()`) et `Chest.cs` (`OpenLidCoroutine()`) accumule le temps réel indépendant du framerate via `elapsed += Time.deltaTime;` avec `openDuration = 1.0f` et interpole la rotation par `Quaternion.Slerp(startRotation, targetRotation, elapsed / duration)`. Testé à 30 FPS (`F1`) et 144 FPS (`F2`) via `FrameRateDebug.cs`, la durée d'ouverture reste strictement égale à `1,0 s`.
+
+- [x] **7. With an empty Inspector field, the Console names the object and the field.**
+  - **Statut :** Validé (PASS)
+  - **Justification :** Tous les composants (`GameManager`, `HUD`, `Door`, `Keypad`, `KeypadButton`, `Chest`, `Interactor`, `MouseLook`, `AudioManager`) exécutent une méthode de validation dans `Awake()`. Lorsqu'une référence sérialisée est nulle, `Debug.LogError($"[...] Référence manquante sur '{gameObject.name}' : le champ '{nameof(...)}'...", this)` affiche explicitement le nom du `GameObject` concerné et le nom exact du champ vide dans la Console.
+
+- [x] **8. After R, the scene restarts clean: no duplicated managers, an empty inventory.**
+  - **Statut :** Validé (PASS)
+  - **Justification :** L'appui sur la touche `R` dans `GameManager.Update()` appelle `RestartGame()`, qui exécute `SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex)` sans aucun objet persistant (`DontDestroyOnLoad`). Toute la hiérarchie est détruite puis recréée proprement : il n'existe aucun manager dupliqué, `InventoryModel` repart vide et le chronomètre revient à `00:00.00`.
