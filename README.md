@@ -1,6 +1,5 @@
 # Escape Room 3D — Projet Unity 6 (ENSAM Casablanca)
-**Réalisé par :** JAAFAR Mohamed Amine & CHAHIL Mohamed
-
+**Réalisé par :** JAAFAR Mohamed Amine & CHAHIL Mohamed <br>
 
 Jeu d'évasion 3D à la première personne développé sous **Unity 6 (`6000.3.27f1`)** et **C# 9**.  
 **Scène principale :** `Assets/Scenes/EscapeRoom.unity`
